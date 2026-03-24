@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UCL Swiss System Simulator</title>
+    <style>
+        :root { --ucl-blue: #001b52; --gold: #d4af37; --white: #ffffff; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #050a24; color: white; text-align: center; margin: 0; padding: 20px; }
+        .container { max-width: 900px; margin: auto; background: rgba(255, 255, 255, 0.05); padding: 20px; border-radius: 15px; border: 1px solid var(--gold); }
+        h1 { color: var(--gold); text-transform: uppercase; letter-spacing: 2px; }
+        button { background: var(--gold); border: none; padding: 15px 30px; font-size: 18px; font-weight: bold; cursor: pointer; border-radius: 5px; transition: 0.3s; margin: 20px 0; }
+        button:hover { background: #b08d26; transform: scale(1.05); }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px; }
+        .card { background: rgba(0, 0, 0, 0.6); padding: 15px; border-radius: 10px; border-left: 4px solid var(--gold); text-align: left; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+        th, td { padding: 8px; border-bottom: 1px solid #333; text-align: left; }
+        .champion { font-size: 24px; color: #00ff00; margin-top: 20px; font-weight: bold; text-shadow: 0 0 10px #00ff00; }
+        .highlight { color: var(--gold); font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Champions League Simulator</h1>
+    <p>Swiss Sistemi & Dinamik Form Rating</p>
+    
+    <button onclick="runSeason()">SEZONU SİMÜLE ET</button>
+
+    <div id="results">
+        </div>
+</div>
+
+<script>
+    const teams = [
+        { name: "Real Madrid", rating: 92, form: 1.0 }, { name: "Manchester City", rating: 93, form: 1.0 },
+        { name: "Arsenal", rating: 89, form: 1.0 }, { name: "Beşiktaş", rating: 82, form: 1.0 },
+        { name: "Bayern Munich", rating: 90, form: 1.0 }, { name: "Liverpool", rating: 91, form: 1.0 },
+        { name: "Inter Milan", rating: 88, form: 1.0 }, { name: "Barcelona", rating: 87, form: 1.0 },
+        { name: "Bayer Leverkusen", rating: 86, form: 1.0 }, { name: "PSG", rating: 88, form: 1.0 },
+        { name: "Dortmund", rating: 85, form: 1.0 }, { name: "Atletico Madrid", rating: 86, form: 1.0 },
+        // Takım listesi 36'ya kadar uzatılabilir, şimdilik ana takımları ekledik
+    ];
+
+    function runSeason() {
+        // 1. Formları Güncelle (Rastgele son hafta formu)
+        teams.forEach(t => t.form = 0.9 + Math.random() * 0.2); // 0.9 ile 1.1 arası
+
+        // 2. Swiss Lig Aşaması (Basitleştirilmiş Puanlama)
+        let league = teams.map(t => ({ ...t, points: 0, gd: 0 })).sort((a, b) => (b.rating * b.form) - (a.rating * a.form));
+        
+        // Simülasyon Mantığı: Ratingi yüksek olanın puan alma ihtimali daha fazla
+        league.forEach((team, index) => {
+            team.points = Math.floor((team.rating * team.form) / 3) + Math.floor(Math.random() * 10);
+            team.gd = Math.floor(Math.random() * 20) - 5;
+        });
+
+        league.sort((a, b) => b.points - a.points || b.gd - a.gd);
+
+        // 3. Eleme Aşaması (Top 8 Direkt, 9-24 Play-off)
+        let top8 = league.slice(0, 8);
+        let winner = simulateKnockout(top8);
+
+        displayResults(league, winner);
+    }
+
+    function simulateKnockout(qualifiedTeams) {
+        let round = qualifiedTeams;
+        while(round.length > 1) {
+            let nextRound = [];
+            for(let i=0; i<round.length; i+=2) {
+                if(!round[i+1]) { nextRound.push(round[i]); break; }
+                let p1 = round[i].rating * round[i].form + Math.random() * 20;
+                let p2 = round[i+1].rating * round[i+1].form + Math.random() * 20;
+                nextRound.push(p1 > p2 ? round[i] : round[i+1]);
+            }
+            round = nextRound;
+        }
+        return round[0];
+    }
+
+    function displayResults(league, champion) {
+        let html = `
+            <div class="champion">🏆 ŞAMPİYON: ${champion.name} 🏆</div>
+            <div class="grid">
+                <div class="card">
+                    <h3>Swiss Lig Tablosu (Top 10)</h3>
+                    <table>
+                        <tr><th>Sıra</th><th>Takım</th><th>Puan</th></tr>
+                        ${league.slice(0, 10).map((t, i) => `<tr><td>${i+1}</td><td>${t.name}</td><td class="highlight">${t.points}</td></tr>`).join('')}
+                    </table>
+                </div>
+                <div class="card">
+                    <h3>Analiz</h3>
+                    <p>Bu sezon <b>${champion.name}</b>, %${Math.floor(champion.form * 100)} form grafiği ile rakiplerini eledi.</p>
+                    <p>Beşiktaş bu simülasyonda ligi <b>${league.findIndex(t => t.name === "Beşiktaş") + 1}.</b> sırada bitirdi.</p>
+                </div>
+            </div>
+        `;
+        document.getElementById('results').innerHTML = html;
+    }
+</script>
+
+</body>
+</html>
+
